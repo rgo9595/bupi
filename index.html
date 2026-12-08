@@ -1,0 +1,2821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>다항함수 회전체 부피 통합 계산기 &amp; 3D 시각화 | 아리솔 향 수학 학습실</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --brand: #4338ca;
+      --brand-hover: #3730a3;
+      --brand-soft: #eef2ff;
+      --brand-border: #c7d2fe;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .header-title {
+      margin: 2px 0 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .header-sub {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    /* Mode Tabs Bar */
+    .mode-bar {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+    }
+
+    .mode-bar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 720px) {
+      .mode-bar-inner {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .mode-tab-full {
+        grid-column: span 2;
+      }
+    }
+
+    /* Main Layout */
+    .main {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-badge.rose {
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .muted-note {
+      font-size: 12px;
+      color: var(--text-light);
+      margin: 0;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .btn-rose {
+      background: var(--rose);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-rose:hover {
+      background: #be123c;
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-soft:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-amber:hover {
+      background: #fef3c7;
+    }
+
+    .btn-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mode-tab {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .mode-tab:hover {
+      background: var(--surface-soft);
+    }
+
+    .mode-tab.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+      font-weight: 700;
+    }
+
+    /* Presets */
+    .preset-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .preset-btn:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand-border);
+      color: var(--brand);
+    }
+
+    /* Inputs & Selects */
+    .text-input, .select-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.15);
+    }
+
+    .input-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .helper-bar {
+      font-size: 11.5px;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Function Cards */
+    .fn-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .fn-card.fn-0 { background: #f8fbff; border-color: var(--blue-border); }
+    .fn-card.fn-1 { background: #fff9fa; border-color: var(--rose-border); }
+    .fn-card.fn-2 { background: #f5fdf9; border-color: var(--emerald-border); }
+
+    .fn-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .fn-base-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .fn-formula {
+      font-size: 13.5px;
+      font-weight: 800;
+      word-break: break-word;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .fn-0 .fn-formula { color: var(--blue); }
+    .fn-1 .fn-formula { color: var(--rose); }
+    .fn-2 .fn-formula { color: var(--emerald); }
+
+    .fn-deg-select {
+      width: auto;
+      min-width: 96px;
+      max-width: 100%;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .coeff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 8px;
+    }
+
+    /* Axis Buttons */
+    .axis-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 520px) {
+      .axis-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .axis-btn {
+      padding: 8px 8px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .axis-btn:hover {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .axis-btn.active {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #fff;
+    }
+
+    .axis-btn.span-2 {
+      grid-column: span 2;
+    }
+
+    .sub-panel {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .sub-panel.rose {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Alerts & Banners */
+    .alert {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .alert-amber {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: #78350f;
+    }
+
+    .alert-emerald {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .alert-rose {
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: #9f1239;
+      font-weight: 600;
+    }
+
+    .answer-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      border: 1.5px solid var(--brand-border);
+    }
+
+    .answer-big {
+      font-size: 24px;
+      font-weight: 800;
+      color: #1e1b4b;
+      margin: 4px 0;
+    }
+
+    .answer-meta {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--brand-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Canvas Wrappers */
+    .canvas-box-3d {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    .canvas-box-2d {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .cursor-grab { cursor: grab; }
+    .cursor-grab:active { cursor: grabbing; }
+    .cursor-default { cursor: default; }
+
+    .overlay-top-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .overlay-pill {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .overlay-pill.locked {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .overlay-pill.unlocked {
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .toast-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Controls Bar under 3D */
+    .anim-bar {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .anim-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .seg-btn.active {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .speed-btn {
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .speed-btn.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .legend-bar {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .quiz-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .quiz-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-icon">V</div>
+        <div>
+          <span class="brand-badge">아리솔 향 수학 학습실</span>
+          <h1 class="header-title">
+            다항함수 회전체 부피 통합 계산기 <span class="header-sub">&amp; 3D 시각화</span>
+          </h1>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button id="btnFullscreen" type="button" class="btn-soft" style="padding:9px 13px; font-size:13px;" title="전체화면 전환">
+          <span id="fullscreenIcon">⛶</span>
+          <span id="fullscreenLabel">전체화면</span>
+        </button>
+        <button id="btnRandomProblem" type="button" class="btn-primary">
+          <span>🎲</span>
+          <span>랜덤 문제 생성</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5 Region Mode Tabs -->
+    <nav class="mode-bar" aria-label="영역 모드 선택">
+      <div class="mode-bar-inner">
+        <button type="button" data-mode="xaxis" class="mode-tab active">1. f(x)와 x축</button>
+        <button type="button" data-mode="axes" class="mode-tab">2. f(x)와 x·y축</button>
+        <button type="button" data-mode="interval" class="mode-tab">3. 지정 구간 [a, b]</button>
+        <button type="button" data-mode="two" class="mode-tab">4. 두 함수 사이</button>
+        <button type="button" data-mode="three" class="mode-tab mode-tab-full">5. 세 함수 둘러싸인</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- Left Column -->
+    <div class="col-stack">
+
+      <!-- Card 1: Functions & Presets -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">1</span> 영역 함수 설정 및 대표 예제</h2>
+          <span id="modeDescBadge" class="muted-note">f(x)와 x축 사이</span>
+        </div>
+
+        <div class="helper-bar">
+          ✏️ <strong>정수 또는 분수 입력 가능</strong> (예: <code>1/2</code>, <code>-3/4</code>, <code>2</code>, <code>sqrt(2)</code>)
+        </div>
+
+        <div style="font-size:11.5px; font-weight:700; color:#64748b; margin-bottom:6px;">대표 예제 불러오기</div>
+        <div id="presetButtons" class="preset-wrap"></div>
+
+        <!-- Function Input Cards -->
+        <div id="functionsContainer"></div>
+
+        <!-- Mode 2: Left/Right Toggle -->
+        <div id="axesSideToggleContainer" class="sub-panel hidden">
+          <div style="font-size:12px; font-weight:700; color:#3730a3; margin-bottom:8px;">
+            y축(x=0) 양쪽에 x절편이 있습니다. 회전할 영역을 선택하세요:
+          </div>
+          <div class="grid-2">
+            <button id="btnAxesLeft" type="button" class="btn-soft"></button>
+            <button id="btnAxesRight" type="button" class="btn-soft"></button>
+          </div>
+        </div>
+
+        <!-- Mode 3: Interval [a, b] -->
+        <div id="intervalInputContainer" class="sub-panel hidden">
+          <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:8px;">적분 구간 [a, b] 지정 (정수·분수 가능)</div>
+          <div class="grid-2">
+            <div>
+              <label class="input-label" for="inputA">시작점 a</label>
+              <input id="inputA" type="text" class="text-input" value="0" placeholder="예: 0 또는 -1/2" />
+            </div>
+            <div>
+              <label class="input-label" for="inputB">끝점 b</label>
+              <input id="inputB" type="text" class="text-input" value="2" placeholder="예: 2 또는 3/2" />
+            </div>
+          </div>
+        </div>
+
+        <div id="modeGuidance" class="alert alert-amber hidden"></div>
+      </section>
+
+      <!-- Card 2: Axis of Rotation -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge rose">2</span> 회전축 선택</h2>
+          <span id="axisFormulaBadge" class="brand-badge" style="background:var(--rose-soft); color:var(--rose); border-color:var(--rose-border);">y = 0 (x축)</span>
+        </div>
+
+        <div class="axis-grid">
+          <button type="button" data-axis="x" class="axis-btn active">x축 (y = 0)</button>
+          <button type="button" data-axis="y" class="axis-btn">y축 (x = 0)</button>
+          <button type="button" data-axis="yk" class="axis-btn">수평선 (y = k)</button>
+          <button type="button" data-axis="xk" class="axis-btn">수직선 (x = k)</button>
+          <button type="button" data-axis="oblique" class="axis-btn span-2">임의의 직선 (y = mx + n)</button>
+        </div>
+
+        <div id="axisParamK" class="sub-panel rose hidden">
+          <label id="axisParamKLabel" class="input-label" for="inputAxisK">k 값 입력 (정수·분수)</label>
+          <input id="inputAxisK" type="text" class="text-input" value="-1" placeholder="예: -1 또는 1/2" />
+        </div>
+
+        <div id="axisParamOblique" class="sub-panel rose hidden">
+          <div style="font-size:12px; font-weight:700; color:#9f1239; margin-bottom:8px;">직선 y = mx + n 의 계수 (정수·분수)</div>
+          <div class="grid-2">
+            <div>
+              <label class="input-label" for="inputAxisM">기울기 m</label>
+              <input id="inputAxisM" type="text" class="text-input" value="1" placeholder="예: 1 또는 1/2" />
+            </div>
+            <div>
+              <label class="input-label" for="inputAxisN">y절편 n</label>
+              <input id="inputAxisN" type="text" class="text-input" value="-3" placeholder="예: -3 또는 -1/2" />
+            </div>
+          </div>
+        </div>
+
+        <div id="axisWarningBox" class="alert alert-amber hidden">
+          <strong>⚠️ 회전축이 영역 내부를 관통합니다!</strong><br />
+          도형이 회전축의 한쪽에만 놓이도록 k(또는 m, n) 값이나 함수를 조정하면 겹침 없는 정확한 회전체 부피를 학습할 수 있습니다.
+        </div>
+      </section>
+
+      <!-- Card 3: Quiz, Hint & Answer -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">3</span> 회전체 부피 구하기 &amp; 정답 확인</h2>
+          <span class="muted-note">정수·분수·√·π 입력</span>
+        </div>
+
+        <div id="quizInputArea">
+          <p class="muted-note">
+            회전체 부피를 계산해 입력해 보세요. (예: <code>16/15 pi</code>, <code>8π</code>, <code>4*sqrt(2)/3 pi</code>)
+          </p>
+          <div class="quiz-row">
+            <input id="studentAnswerInput" type="text" class="text-input" placeholder="정답 입력 (예: 16/15 pi)" />
+            <button id="btnCheckAnswer" type="button" class="btn-primary" style="flex-shrink:0;">채점하기</button>
+          </div>
+
+          <div id="quizFeedback" class="alert hidden"></div>
+
+          <div class="quiz-actions">
+            <button id="btnToggleHint" type="button" class="btn-amber">
+              <span>💡</span>
+              <span id="btnToggleHintText">간략한 힌트 보기</span>
+            </button>
+            <button id="btnRevealAnswer" type="button" class="btn-soft">
+              <span>👁️</span>
+              <span id="btnRevealAnswerText">정답 보기</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="hintBox" class="alert alert-amber hidden"></div>
+
+        <div id="answerBox" class="answer-box hidden">
+          <div style="font-size:12px; font-weight:700; color:var(--brand);">회전체 부피 (Volume)</div>
+          <div id="finalVolPi" class="answer-big"></div>
+          <div class="answer-meta">
+            <span>기준 2D 넓이 (S): <strong id="finalBaseArea" style="color:var(--brand);"></strong></span>
+            <span id="finalMethodTag" class="brand-badge"></span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-stack">
+
+      <!-- 3D Visualizer Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>🧊</span> 3D 회전체 시각화</h2>
+            <p id="viewer3dSubtitle" class="muted-note">축이 고정된 상태에서 회전 모양을 관찰합니다. 축을 풀면 마우스로 자유롭게 돌릴 수 있어요.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button id="btnToggleAxisLock" type="button" class="btn-amber">🔒 축 고정 모드</button>
+            <button id="btnToggleTranslucent" type="button" class="btn-soft">반투명 ON</button>
+            <button id="btnToggleWireframe" type="button" class="btn-soft">와이어프레임 ON</button>
+            <button id="btnReset3D" type="button" class="btn-soft">↺ 시점 초기화</button>
+          </div>
+        </div>
+
+        <div id="canvas3dWrapper" class="canvas-box-3d">
+          <canvas id="canvas3d" class="cursor-default"></canvas>
+          <div class="overlay-top-left">
+            <div class="overlay-pill">
+              <span id="angleOverlayLabel">회전각</span>: <span id="angleOverlayText" style="color:#fcd34d;">360°</span>
+            </div>
+            <div id="lockStatusBadge" class="overlay-pill locked">🔒 축 고정됨</div>
+          </div>
+          <div id="lockHintToast" class="toast-bottom hidden">
+            🔒 축을 풀면 마우스로 입체를 자유롭게 돌릴 수 있습니다
+          </div>
+        </div>
+
+        <div class="anim-bar">
+          <div class="anim-row">
+            <button id="btnPlayPause" type="button" class="btn-primary">
+              <span id="playPauseIcon">▶</span>
+              <span id="playPauseLabel">회전 시작</span>
+            </button>
+
+            <div class="seg-group">
+              <button id="btnAnimSweep" type="button" class="seg-btn active">단면 생성 (0°→360°)</button>
+              <button id="btnAnimSpin" type="button" class="seg-btn">입체 자전 (연속 회전)</button>
+            </div>
+
+            <div class="speed-group">
+              <span style="color:#64748b; font-weight:700;">속도:</span>
+              <button type="button" data-speed="0.5" class="speed-btn">느리게</button>
+              <button type="button" data-speed="1" class="speed-btn active">보통</button>
+              <button type="button" data-speed="2" class="speed-btn">빠르게</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <span>0°</span>
+            <input id="sweepSlider" type="range" min="0" max="360" step="2" value="360" />
+            <span>360°</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2D Graph Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">2D 평면 영역 및 회전축</h2>
+            <p class="muted-note">빨간 점선이 회전축이며, 색칠된 영역이 회전하여 위 3D 입체를 만듭니다.</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button id="btnZoomIn2D" type="button" class="btn-soft" title="확대">+</button>
+            <button id="btnZoomOut2D" type="button" class="btn-soft" title="축소">−</button>
+            <button id="btnReset2D" type="button" class="btn-soft">자동 맞춤</button>
+          </div>
+        </div>
+
+        <div id="canvas2dWrapper" class="canvas-box-2d">
+          <canvas id="canvas2d" class="cursor-grab"></canvas>
+        </div>
+
+        <div class="legend-bar">
+          <div id="graphLegend" class="legend-items"></div>
+          <div id="intersectionsSummary"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    아리솔 향 수학 학습실 · 1차~4차 다항함수 회전체 부피 통합 계산기 &amp; 3D 시각화 (오프라인 완전 독립형)
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. SAFE MATH EXPRESSION PARSER (Supports integers, fractions, sqrt, pi)
+      // =========================================================================
+      function parseMathExpr(raw) {
+        if (raw === null || raw === undefined) return NaN;
+        let s = String(raw).trim();
+        if (!s) return NaN;
+        s = s.toLowerCase().replace(/π/g, 'pi').replace(/×/g, '*').replace(/÷/g, '/');
+        // Replace √number or √(...)
+        s = s.replace(/√\s*\(/g, 'sqrt(');
+        s = s.replace(/√\s*([0-9]+(?:\.[0-9]+)?)/g, 'sqrt($1)');
+        // Remove spaces around / and *
+        s = s.replace(/\s+/g, '');
+        // Implicit multiplication: 2pi -> 2*pi, 2sqrt -> 2*sqrt, )pi -> )*pi, pi( -> pi*(, 2( -> 2*(, )( -> )*(
+        s = s.replace(/([0-9)])(pi|sqrt|\()/g, '$1*$2');
+        s = s.replace(/(pi)([0-9(]|sqrt)/g, '$1*$2');
+        // Replace tokens with Math equivalents
+        const safe = s.replace(/pi/g, 'Math.PI').replace(/sqrt/g, 'Math.sqrt');
+        // Strictly validate allowed characters only
+        const check = safe.replace(/Math\.PI|Math\.sqrt/g, '');
+        if (!/^[0-9+\-*/().]+$/.test(check)) return NaN;
+        try {
+          const val = Function('"use strict"; return (' + safe + ');')();
+          return (typeof val === 'number' && Number.isFinite(val)) ? val : NaN;
+        } catch (e) {
+          return NaN;
+        }
+      }
+
+      // =========================================================================
+      // 2. EXACT NUMBER FORMATTING ENGINE (Integer / Fraction / Radical / π)
+      // =========================================================================
+      function gcd(a, b) {
+        a = Math.abs(Math.round(a));
+        b = Math.abs(Math.round(b));
+        while (b) { const t = a % b; a = b; b = t; }
+        return a || 1;
+      }
+
+      function toFraction(val, maxDen = 10000, tol = 1e-8) {
+        if (!Number.isFinite(val)) return null;
+        if (Math.abs(val) < tol) return { num: 0, den: 1, text: '0' };
+        const sign = val < 0 ? -1 : 1;
+        const x = Math.abs(val);
+        let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
+        let b = x;
+        for (let i = 0; i < 24; i++) {
+          const a = Math.floor(b);
+          const h = a * h1 + h2;
+          const k = a * k1 + k2;
+          if (k > maxDen) break;
+          h2 = h1; h1 = h;
+          k2 = k1; k1 = k;
+          if (Math.abs(x - h1 / k1) < tol) {
+            const g = gcd(h1, k1);
+            const num = sign * (h1 / g);
+            const den = k1 / g;
+            return { num, den, text: den === 1 ? `${num}` : `${num}/${den}` };
+          }
+          const frac = b - a;
+          if (frac < 1e-12) break;
+          b = 1 / frac;
+        }
+        return null;
+      }
+
+      function simplifySqrtInt(n) {
+        let out = 1, inside = Math.round(n);
+        for (let d = 2; d * d <= inside; d++) {
+          while (inside % (d * d) === 0) {
+            out *= d;
+            inside /= (d * d);
+          }
+        }
+        return { out, inside };
+      }
+
+      function formatExactValue(val, allowApprox = true) {
+        if (!Number.isFinite(val)) return '0';
+        if (Math.abs(val) < 1e-8) return '0';
+
+        // 1) Integer or exact reduced fraction
+        const frac = toFraction(val, 10000, 1e-7);
+        if (frac) return frac.text;
+
+        const sign = val < 0 ? '-' : '';
+        const absV = Math.abs(val);
+
+        // 2) Pure radical: val^2 = p/q -> ±(out * √inside) / den
+        const sqFrac = toFraction(absV * absV, 2000, 1e-6);
+        if (sqFrac && sqFrac.num > 0) {
+          const prod = sqFrac.num * sqFrac.den;
+          if (prod <= 1000000) {
+            const { out, inside } = simplifySqrtInt(prod);
+            if (inside > 1) {
+              const g = gcd(out, sqFrac.den);
+              const numCoeff = out / g;
+              const den = sqFrac.den / g;
+              const radStr = numCoeff === 1 ? `√${inside}` : `${numCoeff}√${inside}`;
+              return den === 1 ? `${sign}${radStr}` : `${sign}${radStr}/${den}`;
+            }
+          }
+        }
+
+        // 3) Quadratic irrational (a ± b√m) / c for common square-free m
+        const sqFreeList = [2, 3, 5, 6, 7, 10, 11, 13, 14, 15];
+        for (let c = 1; c <= 12; c++) {
+          const cv = val * c;
+          for (const m of sqFreeList) {
+            const sm = Math.sqrt(m);
+            for (let b = -12; b <= 12; b++) {
+              if (b === 0) continue;
+              const aCand = cv - b * sm;
+              const aInt = Math.round(aCand);
+              if (Math.abs(aCand - aInt) < 1e-6 && Math.abs(aInt) <= 30) {
+                const g = gcd(gcd(Math.abs(aInt), Math.abs(b)), c);
+                const A = aInt / g, B = b / g, C = c / g;
+                const bAbs = Math.abs(B);
+                const rad = bAbs === 1 ? `√${m}` : `${bAbs}√${m}`;
+                const numStr = A === 0
+                  ? (B < 0 ? `-${rad}` : rad)
+                  : `${A} ${B > 0 ? '+' : '-'} ${rad}`;
+                return C === 1 ? numStr : `(${numStr})/${C}`;
+              }
+            }
+          }
+        }
+
+        // 4) Fallback for higher-degree algebraic irrationals
+        return allowApprox ? `≈ ${Number(val.toFixed(4))}...` : `${Number(val.toFixed(4))}`;
+      }
+
+      function formatPiValue(volOverPi) {
+        if (!Number.isFinite(volOverPi) || Math.abs(volOverPi) < 1e-8) return '0';
+        const exact = formatExactValue(volOverPi, true);
+        if (exact.startsWith('≈')) {
+          return `${exact} π`;
+        }
+        if (exact === '1') return 'π';
+        if (exact === '-1') return '-π';
+        if (exact.includes('/') || exact.includes(' + ') || exact.includes(' - ')) {
+          return `(${exact})π`;
+        }
+        return `${exact}π`;
+      }
+
+      function formatCoeffForPoly(val, isFirst, powerStr) {
+        const sign = val < 0 ? (isFirst ? '-' : ' - ') : (isFirst ? '' : ' + ');
+        const absV = Math.abs(val);
+        if (powerStr === '') {
+          return `${sign}${formatExactValue(absV)}`;
+        }
+        if (Math.abs(absV - 1) < 1e-8) {
+          return `${sign}${powerStr}`;
+        }
+        const f = formatExactValue(absV);
+        const wrapped = (f.includes('/') || f.includes(' ')) ? `(${f})` : f;
+        return `${sign}${wrapped}${powerStr}`;
+      }
+
+      function formatPoly(std, fnName = 'f(x)') {
+        const powers = ['x⁴', 'x³', 'x²', 'x', ''];
+        const parts = [];
+        for (let i = 0; i < 5; i++) {
+          const c = std[i];
+          if (Math.abs(c) < 1e-9) continue;
+          parts.push(formatCoeffForPoly(c, parts.length === 0, powers[i]));
+        }
+        return parts.length === 0 ? `${fnName} = 0` : `${fnName} = ${parts.join('')}`;
+      }
+
+      // =========================================================================
+      // 3. CONSTANTS & CURATED PRESETS
+      // =========================================================================
+      const FUNC_META = [
+        { name: 'f(x)', color: '#2563EB' },
+        { name: 'g(x)', color: '#E11D48' },
+        { name: 'h(x)', color: '#059669' },
+      ];
+
+      const MODE_INFO = {
+        xaxis: { count: 1, desc: 'f(x)와 x축 사이' },
+        axes: { count: 1, desc: 'f(x)와 x·y축 사이' },
+        interval: { count: 1, desc: '구간 [a, b] 영역' },
+        two: { count: 2, desc: 'f(x)와 g(x) 사이' },
+        three: { count: 3, desc: 'f(x), g(x), h(x) 닫힌 영역' },
+      };
+
+      const PRESETS = {
+        xaxis: [
+          { label: '2차: -x² + 2x (x축)', funcs: [{ deg: 2, raw: ['-1', '2', '0'] }], axis: 'x' },
+          { label: '무리수 교점: -x² + 2 (x축)', funcs: [{ deg: 2, raw: ['-1', '0', '2'] }], axis: 'x' },
+          { label: '분수 계수: -1/2 x² + 2 (y축)', funcs: [{ deg: 2, raw: ['-1/2', '0', '2'] }], axis: 'y' },
+        ],
+        axes: [
+          { label: '원뿔: -x + 3 (x축)', funcs: [{ deg: 1, raw: ['-1', '3'] }], axis: 'x' },
+          { label: '원뿔: -2x + 4 (y축)', funcs: [{ deg: 1, raw: ['-2', '4'] }], axis: 'y' },
+          { label: '포물선: -x² + 2 (x축)', funcs: [{ deg: 2, raw: ['-1', '0', '2'] }], axis: 'x' },
+        ],
+        interval: [
+          { label: '포물선: x², [0, 2] (x축)', funcs: [{ deg: 2, raw: ['1', '0', '0'] }], a: '0', b: '2', axis: 'x' },
+          { label: '원뿔대: 1/2 x + 1, [0, 2] (x축)', funcs: [{ deg: 1, raw: ['1/2', '1'] }], a: '0', b: '2', axis: 'x' },
+          { label: '포물선: x², [0, 2] (y축)', funcs: [{ deg: 2, raw: ['1', '0', '0'] }], a: '0', b: '2', axis: 'y' },
+        ],
+        two: [
+          { label: 'x와 x² (x축)', funcs: [{ deg: 1, raw: ['1', '0'] }, { deg: 2, raw: ['1', '0', '0'] }], axis: 'x' },
+          { label: 'x와 x² (y축)', funcs: [{ deg: 1, raw: ['1', '0'] }, { deg: 2, raw: ['1', '0', '0'] }], axis: 'y' },
+          { label: '2x와 x² (y = -1)', funcs: [{ deg: 1, raw: ['2', '0'] }, { deg: 2, raw: ['1', '0', '0'] }], axis: 'yk', k: '-1' },
+        ],
+        three: [
+          {
+            label: '삼각형 (x축 회전)',
+            funcs: [{ deg: 1, raw: ['1', '0'] }, { deg: 1, raw: ['-1', '4'] }, { deg: 1, raw: ['0', '0'] }],
+            axis: 'x'
+          },
+          {
+            label: '삼각형 (y축 회전)',
+            funcs: [{ deg: 1, raw: ['1', '0'] }, { deg: 1, raw: ['-1', '4'] }, { deg: 1, raw: ['0', '0'] }],
+            axis: 'y'
+          },
+          {
+            label: '포물선 + 두 직선 (y = -1)',
+            funcs: [{ deg: 2, raw: ['-1', '0', '4'] }, { deg: 1, raw: ['0', '0'] }, { deg: 1, raw: ['1', '2'] }],
+            axis: 'yk', k: '-1'
+          },
+        ],
+      };
+
+      // =========================================================================
+      // 4. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        mode: 'xaxis',
+        funcs: [
+          { deg: 2, raw: ['-1', '2', '0'] },
+          { deg: 2, raw: ['1', '0', '0'] },
+          { deg: 1, raw: ['0', '0'] },
+        ],
+        axesSide: 'right',
+        intervalARaw: '0',
+        intervalBRaw: '2',
+        axisType: 'x',
+        axisKRaw: '-1',
+        axisMRaw: '1',
+        axisNRaw: '-3',
+
+        hintOpen: false,
+        answerRevealed: false,
+        calc: null,
+
+        view2D: { xMin: -2, xMax: 4, yMin: -2, yMax: 3 },
+        drag2D: { active: false, x: 0, y: 0, view: null },
+
+        cam3D: { yaw: -0.65, pitch: 0.42, zoom: 1.0 },
+        drag3D: { active: false, x: 0, y: 0, yaw: 0, pitch: 0 },
+        axisLocked: true,
+        animMode: 'sweep',
+        animSpeed: 1,
+        sweepDeg: 360,
+        spinDeg: 0,
+        animating: false,
+        translucent: true,
+        wireframe: true,
+        lockHintTimer: null,
+      };
+
+      // =========================================================================
+      // 5. POLYNOMIAL & INTEGRAL ENGINE
+      // =========================================================================
+      function rawToStd(rawArr) {
+        const std = [0, 0, 0, 0, 0];
+        const offset = 5 - rawArr.length;
+        for (let i = 0; i < rawArr.length; i++) {
+          const v = parseMathExpr(rawArr[i]);
+          std[offset + i] = Number.isFinite(v) ? v : 0;
+        }
+        return std;
+      }
+
+      function subStd(a, b) {
+        return [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3], a[4] - b[4]];
+      }
+
+      function evalPoly(std, x) {
+        return (((std[0] * x + std[1]) * x + std[2]) * x + std[3]) * x + std[4];
+      }
+
+      function isZeroPoly(std) {
+        return std.every(c => Math.abs(c) < 1e-10);
+      }
+
+      // Exact roots for degree <= 2, high-precision scan + bisection for degree 3 & 4
+      function findRootsInRange(std, minX = -20, maxX = 20) {
+        if (isZeroPoly(std)) return [];
+        const [c4, c3, c2, c1, c0] = std;
+        // Linear
+        if (Math.abs(c4) < 1e-10 && Math.abs(c3) < 1e-10 && Math.abs(c2) < 1e-10) {
+          if (Math.abs(c1) < 1e-10) return [];
+          const r = -c0 / c1;
+          return (r >= minX && r <= maxX) ? [Math.abs(r) < 1e-10 ? 0 : r] : [];
+        }
+        // Quadratic
+        if (Math.abs(c4) < 1e-10 && Math.abs(c3) < 1e-10) {
+          const disc = c1 * c1 - 4 * c2 * c0;
+          if (disc < -1e-9) return [];
+          if (Math.abs(disc) <= 1e-9) {
+            const r = -c1 / (2 * c2);
+            return (r >= minX && r <= maxX) ? [Math.abs(r) < 1e-10 ? 0 : r] : [];
+          }
+          const sd = Math.sqrt(disc);
+          const r1 = (-c1 - sd) / (2 * c2);
+          const r2 = (-c1 + sd) / (2 * c2);
+          return [r1, r2].filter(r => r >= minX && r <= maxX).sort((a, b) => a - b);
+        }
+
+        // Degree 3 & 4: dense scan + bisection
+        const roots = [];
+        const steps = 1600;
+        const dx = (maxX - minX) / steps;
+        let prevX = minX, prevY = evalPoly(std, prevX);
+        if (Math.abs(prevY) < 1e-9) roots.push(prevX);
+
+        for (let i = 1; i <= steps; i++) {
+          const curX = minX + i * dx;
+          const curY = evalPoly(std, curX);
+          if (Math.abs(curY) < 1e-9) {
+            roots.push(curX);
+          } else if (prevY * curY < 0) {
+            let lo = prevX, hi = curX, flo = prevY;
+            for (let iter = 0; iter < 54; iter++) {
+              const mid = 0.5 * (lo + hi);
+              const fmid = evalPoly(std, mid);
+              if (Math.abs(fmid) < 1e-13 || (hi - lo) < 1e-11) { lo = hi = mid; break; }
+              if (flo * fmid <= 0) hi = mid;
+              else { lo = mid; flo = fmid; }
+            }
+            roots.push(0.5 * (lo + hi));
+          }
+          prevX = curX;
+          prevY = curY;
+        }
+        roots.sort((a, b) => a - b);
+        const unique = [];
+        for (let r of roots) {
+          if (Math.abs(r) < 1e-8) r = 0;
+          if (unique.length === 0 || Math.abs(r - unique[unique.length - 1]) > 1e-3) unique.push(r);
+        }
+        return unique;
+      }
+
+      // Composite Simpson's Rule
+      function simpson(fn, a, b, n = 200) {
+        if (Math.abs(b - a) < 1e-12) return 0;
+        const h = (b - a) / n;
+        let sum = fn(a) + fn(b);
+        for (let i = 1; i < n; i++) sum += (i % 2 === 0 ? 2 : 4) * fn(a + i * h);
+        return (h / 3) * sum;
+      }
+
+      function getAxisInfo() {
+        const t = state.axisType;
+        if (t === 'x') return { label: 'y = 0 (x축)', P0: [0, 0, 0], dir: [1, 0, 0], signedDist: (x, y) => y };
+        if (t === 'y') return { label: 'x = 0 (y축)', P0: [0, 0, 0], dir: [0, 1, 0], signedDist: (x, y) => x };
+        if (t === 'yk') {
+          const k = parseMathExpr(state.axisKRaw);
+          const kv = Number.isFinite(k) ? k : 0;
+          return { label: `y = ${formatExactValue(kv)}`, P0: [0, kv, 0], dir: [1, 0, 0], signedDist: (x, y) => y - kv, k: kv };
+        }
+        if (t === 'xk') {
+          const k = parseMathExpr(state.axisKRaw);
+          const kv = Number.isFinite(k) ? k : 0;
+          return { label: `x = ${formatExactValue(kv)}`, P0: [kv, 0, 0], dir: [0, 1, 0], signedDist: (x, y) => x - kv, k: kv };
+        }
+        const mRaw = parseMathExpr(state.axisMRaw);
+        const nRaw = parseMathExpr(state.axisNRaw);
+        const m = Number.isFinite(mRaw) ? mRaw : 1;
+        const n = Number.isFinite(nRaw) ? nRaw : 0;
+        const len = Math.hypot(1, m);
+        const mPart = Math.abs(m) < 1e-9 ? '' : formatCoeffForPoly(m, true, 'x');
+        const nPart = Math.abs(n) < 1e-9 ? (mPart === '' ? '0' : '') : formatCoeffForPoly(n, mPart === '', '');
+        return {
+          label: `y = ${mPart}${nPart}`,
+          P0: [0, n, 0],
+          dir: [1 / len, m / len, 0],
+          signedDist: (x, y) => (m * x - y + n) / len,
+          m, n
+        };
+      }
+
+      function computeAll() {
+        const stdF = rawToStd(state.funcs[0].raw);
+        const stdG = rawToStd(state.funcs[1].raw);
+        const stdH = rawToStd(state.funcs[2].raw);
+        const stdZero = [0, 0, 0, 0, 0];
+        const stdList = [stdF, stdG, stdH].slice(0, MODE_INFO[state.mode].count);
+
+        let valid = false, guidance = '';
+        let regions = [], intersections = [];
+        let leftRoot = null, rightRoot = null;
+
+        if (state.mode === 'xaxis') {
+          const roots = findRootsInRange(stdF);
+          roots.forEach(r => intersections.push({ x: r, y: 0 }));
+          if (roots.length < 2) {
+            guidance = 'f(x)가 x축과 2개 이상의 점에서 만나야 닫힌 영역이 형성됩니다.';
+          } else {
+            valid = true;
+            for (let i = 0; i < roots.length - 1; i++) {
+              const a = roots[i], b = roots[i + 1];
+              const isPos = evalPoly(stdF, 0.5 * (a + b)) >= 0;
+              regions.push({
+                a, b,
+                upperStd: isPos ? stdF : stdZero, lowerStd: isPos ? stdZero : stdF,
+                upperName: isPos ? 'f(x)' : '0', lowerName: isPos ? '0' : 'f(x)'
+              });
+            }
+          }
+        } else if (state.mode === 'axes') {
+          const roots = findRootsInRange(stdF);
+          roots.forEach(r => intersections.push({ x: r, y: 0 }));
+          intersections.push({ x: 0, y: evalPoly(stdF, 0) });
+          const negRoots = roots.filter(r => r < -1e-5);
+          const posRoots = roots.filter(r => r > 1e-5);
+          leftRoot = negRoots.length ? negRoots[negRoots.length - 1] : null;
+          rightRoot = posRoots.length ? posRoots[0] : null;
+          if (leftRoot === null && rightRoot === null) {
+            guidance = 'y축(x=0) 외에 x축과 만나는 교점이 없어 영역을 만들 수 없습니다.';
+          } else {
+            valid = true;
+            let a, b;
+            if (leftRoot !== null && rightRoot !== null) {
+              if (state.axesSide === 'left') { a = leftRoot; b = 0; } else { a = 0; b = rightRoot; }
+            } else if (leftRoot !== null) { state.axesSide = 'left'; a = leftRoot; b = 0; }
+            else { state.axesSide = 'right'; a = 0; b = rightRoot; }
+            const isPos = evalPoly(stdF, 0.5 * (a + b)) >= 0;
+            regions.push({
+              a, b,
+              upperStd: isPos ? stdF : stdZero, lowerStd: isPos ? stdZero : stdF,
+              upperName: isPos ? 'f(x)' : '0', lowerName: isPos ? '0' : 'f(x)'
+            });
+          }
+        } else if (state.mode === 'interval') {
+          const rawA = parseMathExpr(state.intervalARaw);
+          const rawB = parseMathExpr(state.intervalBRaw);
+          if (!Number.isFinite(rawA) || !Number.isFinite(rawB) || Math.abs(rawA - rawB) < 1e-8) {
+            guidance = '구간의 시작점 a와 끝점 b를 서로 다른 수(정수·분수)로 입력해 주세요.';
+          } else {
+            valid = true;
+            const start = Math.min(rawA, rawB), end = Math.max(rawA, rawB);
+            const innerRoots = findRootsInRange(stdF, start - 1, end + 1).filter(r => r > start + 1e-5 && r < end - 1e-5);
+            innerRoots.forEach(r => intersections.push({ x: r, y: 0 }));
+            const pts = [start, ...innerRoots, end];
+            for (let i = 0; i < pts.length - 1; i++) {
+              const a = pts[i], b = pts[i + 1];
+              const isPos = evalPoly(stdF, 0.5 * (a + b)) >= 0;
+              regions.push({
+                a, b,
+                upperStd: isPos ? stdF : stdZero, lowerStd: isPos ? stdZero : stdF,
+                upperName: isPos ? 'f(x)' : '0', lowerName: isPos ? '0' : 'f(x)'
+              });
+            }
+          }
+        } else if (state.mode === 'two') {
+          const diffFG = subStd(stdF, stdG);
+          if (isZeroPoly(diffFG)) {
+            guidance = '두 함수 f(x)와 g(x)가 동일합니다. 계수를 다르게 입력해 주세요.';
+          } else {
+            const roots = findRootsInRange(diffFG);
+            roots.forEach(r => intersections.push({ x: r, y: evalPoly(stdF, r) }));
+            if (roots.length < 2) {
+              guidance = '두 함수의 교점이 2개 미만이어서 닫힌 영역이 존재하지 않습니다.';
+            } else {
+              valid = true;
+              for (let i = 0; i < roots.length - 1; i++) {
+                const a = roots[i], b = roots[i + 1];
+                const fAbove = evalPoly(stdF, 0.5 * (a + b)) >= evalPoly(stdG, 0.5 * (a + b));
+                regions.push({
+                  a, b,
+                  upperStd: fAbove ? stdF : stdG, lowerStd: fAbove ? stdG : stdF,
+                  upperName: fAbove ? 'f(x)' : 'g(x)', lowerName: fAbove ? 'g(x)' : 'f(x)'
+                });
+              }
+            }
+          }
+        } else if (state.mode === 'three') {
+          const diffFG = subStd(stdF, stdG), diffGH = subStd(stdG, stdH), diffHF = subStd(stdH, stdF);
+          if (isZeroPoly(diffFG) || isZeroPoly(diffGH) || isZeroPoly(diffHF)) {
+            guidance = '세 함수 중 서로 동일한 함수가 있습니다. 계수를 모두 다르게 설정해 주세요.';
+          } else {
+            const rFG = findRootsInRange(diffFG), rGH = findRootsInRange(diffGH), rHF = findRootsInRange(diffHF);
+            rFG.forEach(r => intersections.push({ x: r, y: evalPoly(stdF, r) }));
+            rGH.forEach(r => intersections.push({ x: r, y: evalPoly(stdG, r) }));
+            rHF.forEach(r => intersections.push({ x: r, y: evalPoly(stdH, r) }));
+            const uniquePts = [];
+            intersections.sort((p1, p2) => p1.x - p2.x);
+            for (const pt of intersections) {
+              if (!uniquePts.some(u => Math.hypot(u.x - pt.x, u.y - pt.y) < 1e-3)) uniquePts.push(pt);
+            }
+            intersections = uniquePts;
+
+            const allX = [...rFG, ...rGH, ...rHF].sort((a, b) => a - b);
+            const xs = [];
+            for (const x of allX) if (xs.length === 0 || Math.abs(x - xs[xs.length - 1]) > 1e-3) xs.push(x);
+
+            if (xs.length < 2) {
+              guidance = '세 함수의 교점이 충분하지 않아 완전히 둘러싸인 닫힌 영역이 존재하지 않습니다.';
+            } else {
+              const k = xs.length, numFinite = k - 1;
+              const stds = [stdF, stdG, stdH], names = ['f(x)', 'g(x)', 'h(x)'];
+              const getStripsAt = (sx) => {
+                const vals = [
+                  { idx: 0, y: evalPoly(stdF, sx) },
+                  { idx: 1, y: evalPoly(stdG, sx) },
+                  { idx: 2, y: evalPoly(stdH, sx) },
+                ].sort((u, v) => u.y - v.y);
+                return [{ low: vals[0].idx, high: vals[1].idx }, { low: vals[1].idx, high: vals[2].idx }];
+              };
+              const intervalStrips = [getStripsAt(xs[0] - 0.5)];
+              for (let i = 0; i < numFinite; i++) intervalStrips.push(getStripsAt(0.5 * (xs[i] + xs[i + 1])));
+              intervalStrips.push(getStripsAt(xs[k - 1] + 0.5));
+
+              const totalNodes = (numFinite + 2) * 2;
+              const adj = Array.from({ length: totalNodes }, () => []);
+              for (let bIdx = 0; bIdx < k; bIdx++) {
+                const bx = xs[bIdx], sL = intervalStrips[bIdx], sR = intervalStrips[bIdx + 1];
+                for (let sl = 0; sl < 2; sl++) {
+                  const yL1 = evalPoly(stds[sL[sl].low], bx), yL2 = evalPoly(stds[sL[sl].high], bx);
+                  const loL = Math.min(yL1, yL2), hiL = Math.max(yL1, yL2);
+                  if (hiL - loL < 1e-5) continue;
+                  for (let sr = 0; sr < 2; sr++) {
+                    const yR1 = evalPoly(stds[sR[sr].low], bx), yR2 = evalPoly(stds[sR[sr].high], bx);
+                    const loR = Math.min(yR1, yR2), hiR = Math.max(yR1, yR2);
+                    if (hiR - loR < 1e-5) continue;
+                    if (Math.max(loL, loR) < Math.min(hiL, hiR) - 1e-5) {
+                      const u = bIdx * 2 + sl, v = (bIdx + 1) * 2 + sr;
+                      adj[u].push(v); adj[v].push(u);
+                    }
+                  }
+                }
+              }
+              const visited = new Array(totalNodes).fill(false);
+              const queue = [0, 1, (numFinite + 1) * 2, (numFinite + 1) * 2 + 1];
+              queue.forEach(n => { visited[n] = true; });
+              while (queue.length > 0) {
+                const cur = queue.shift();
+                for (const nxt of adj[cur]) if (!visited[nxt]) { visited[nxt] = true; queue.push(nxt); }
+              }
+              for (let i = 0; i < numFinite; i++) {
+                const intIdx = i + 1, a = xs[i], b = xs[i + 1];
+                for (let s = 0; s < 2; s++) {
+                  if (!visited[intIdx * 2 + s]) {
+                    const strip = intervalStrips[intIdx][s];
+                    regions.push({
+                      a, b,
+                      upperStd: stds[strip.high], lowerStd: stds[strip.low],
+                      upperName: names[strip.high], lowerName: names[strip.low]
+                    });
+                  }
+                }
+              }
+              if (regions.length > 0) valid = true;
+              else guidance = '세 그래프로 완전히 둘러싸인 닫힌 영역을 찾지 못했습니다.';
+            }
+          }
+        }
+
+        const axis = getAxisInfo();
+        let totalArea = 0, Mx = 0, My = 0, volumeOverPi = 0;
+        let axisPenetrates = false, methodName = '';
+
+        if (valid && regions.length > 0) {
+          let hasPos = false, hasNeg = false;
+          for (const reg of regions) {
+            const { a, b, upperStd, lowerStd } = reg;
+            for (let i = 1; i < 40; i++) {
+              const x = a + (b - a) * (i / 40);
+              const yLo = evalPoly(lowerStd, x), yHi = evalPoly(upperStd, x);
+              const d1 = axis.signedDist(x, yLo), d2 = axis.signedDist(x, yHi), dM = axis.signedDist(x, 0.5 * (yLo + yHi));
+              if (d1 > 1e-4 || d2 > 1e-4 || dM > 1e-4) hasPos = true;
+              if (d1 < -1e-4 || d2 < -1e-4 || dM < -1e-4) hasNeg = true;
+            }
+            totalArea += simpson(x => Math.max(0, evalPoly(upperStd, x) - evalPoly(lowerStd, x)), a, b, 200);
+            My += simpson(x => x * Math.max(0, evalPoly(upperStd, x) - evalPoly(lowerStd, x)), a, b, 200);
+            Mx += 0.5 * simpson(x => {
+              const u = evalPoly(upperStd, x), l = evalPoly(lowerStd, x);
+              return u * u - l * l;
+            }, a, b, 200);
+          }
+          axisPenetrates = hasPos && hasNeg;
+          const xBar = totalArea > 1e-10 ? My / totalArea : 0;
+          const yBar = totalArea > 1e-10 ? Mx / totalArea : 0;
+
+          if (state.axisType === 'x' || state.axisType === 'yk') {
+            const k = state.axisType === 'x' ? 0 : axis.k;
+            let isWasher = false;
+            for (const reg of regions) {
+              const { a, b, upperStd, lowerStd } = reg;
+              const mid = 0.5 * (a + b);
+              if (Math.abs(evalPoly(lowerStd, mid) - k) > 1e-4 && Math.abs(evalPoly(upperStd, mid) - k) > 1e-4) isWasher = true;
+              volumeOverPi += simpson(x => {
+                const R = Math.max(Math.abs(evalPoly(upperStd, x) - k), Math.abs(evalPoly(lowerStd, x) - k));
+                const r = Math.min(Math.abs(evalPoly(upperStd, x) - k), Math.abs(evalPoly(lowerStd, x) - k));
+                return Math.max(0, R * R - r * r);
+              }, a, b, 200);
+            }
+            methodName = isWasher ? '와셔법 (Washer)' : '원판법 (Disk)';
+          } else if (state.axisType === 'y' || state.axisType === 'xk') {
+            const k = state.axisType === 'y' ? 0 : axis.k;
+            for (const reg of regions) {
+              const { a, b, upperStd, lowerStd } = reg;
+              volumeOverPi += 2 * simpson(x => Math.abs(x - k) * Math.max(0, evalPoly(upperStd, x) - evalPoly(lowerStd, x)), a, b, 200);
+            }
+            methodName = '원통껍질법 (Shell)';
+          } else {
+            const d = Math.abs(axis.signedDist(xBar, yBar));
+            volumeOverPi = 2 * d * totalArea;
+            methodName = '파푸스 정리 (Pappus)';
+          }
+
+          state.calc = {
+            stdList, valid, guidance, regions, intersections, leftRoot, rightRoot,
+            axis, axisPenetrates, totalArea, xBar, yBar, volumeOverPi, volume: volumeOverPi * Math.PI, methodName
+          };
+        } else {
+          state.calc = {
+            stdList, valid, guidance, regions, intersections, leftRoot, rightRoot,
+            axis, axisPenetrates: false, totalArea: 0, xBar: 0, yBar: 0, volumeOverPi: 0, volume: 0, methodName: ''
+          };
+        }
+      }
+
+      // =========================================================================
+      // 6. 3D SOLID RENDERER (Pure Canvas 3D with Painter's Algorithm)
+      // =========================================================================
+      const canvas3d = document.getElementById('canvas3d');
+      const ctx3d = canvas3d.getContext('2d');
+
+      function rotateAroundAxis(px, py, pz, P0, u, theta) {
+        const vx = px - P0[0], vy = py - P0[1], vz = pz - P0[2];
+        const ux = u[0], uy = u[1], uz = u[2];
+        const c = Math.cos(theta), s = Math.sin(theta);
+        const dot = ux * vx + uy * vy + uz * vz;
+        const cx = uy * vz - uz * vy;
+        const cy = uz * vx - ux * vz;
+        const cz = ux * vy - uy * vx;
+        return [
+          P0[0] + vx * c + cx * s + ux * dot * (1 - c),
+          P0[1] + vy * c + cy * s + uy * dot * (1 - c),
+          P0[2] + vz * c + cz * s + uz * dot * (1 - c),
+        ];
+      }
+
+      function draw3D() {
+        if (!state.calc) return;
+        const wrapper = document.getElementById('canvas3dWrapper');
+        const W = wrapper.clientWidth, H = wrapper.clientHeight;
+        if (W <= 0 || H <= 0) return;
+
+        ctx3d.clearRect(0, 0, W, H);
+        const bgGrad = ctx3d.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(1, '#1e293b');
+        ctx3d.fillStyle = bgGrad;
+        ctx3d.fillRect(0, 0, W, H);
+
+        const { valid, regions, axis } = state.calc;
+        let minX = -2, maxX = 2, minY = -2, maxY = 2, maxR = 1.5;
+
+        if (valid && regions.length > 0) {
+          minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity; maxR = 0.5;
+          regions.forEach(reg => {
+            for (let i = 0; i <= 16; i++) {
+              const x = reg.a + (reg.b - reg.a) * (i / 16);
+              const y1 = evalPoly(reg.lowerStd, x), y2 = evalPoly(reg.upperStd, x);
+              minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y1, y2); maxY = Math.max(maxY, y1, y2);
+              maxR = Math.max(maxR, Math.abs(axis.signedDist(x, y1)), Math.abs(axis.signedDist(x, y2)));
+            }
+          });
+        }
+        const centerX = 0.5 * (minX + maxX);
+        const centerY = 0.5 * (minY + maxY);
+        const sceneSpan = Math.max(maxX - minX, maxY - minY, maxR * 2, 3);
+        const scale = (Math.min(W, H) * 0.42 * state.cam3D.zoom) / (sceneSpan * 0.55);
+
+        const cy = Math.cos(state.cam3D.yaw), sy = Math.sin(state.cam3D.yaw);
+        const cp = Math.cos(state.cam3D.pitch), sp = Math.sin(state.cam3D.pitch);
+
+        function project(pt) {
+          const x = pt[0] - centerX, y = pt[1] - centerY, z = pt[2];
+          const x1 = x * cy + z * sy;
+          const z1 = -x * sy + z * cy;
+          const y2 = y * cp - z1 * sp;
+          const z2 = y * sp + z1 * cp;
+          const fov = sceneSpan * 4.5;
+          const persp = fov / (fov + z2 + sceneSpan);
+          return { sx: W * 0.5 + x1 * scale * persp, sy: H * 0.5 - y2 * scale * persp, z: z2, camPt: [x1, y2, z2] };
+        }
+
+        function drawLine3D(pA, pB, color, width = 1.4, dashed = false) {
+          const a = project(pA), b = project(pB);
+          ctx3d.save();
+          if (dashed) ctx3d.setLineDash([5, 4]);
+          ctx3d.strokeStyle = color;
+          ctx3d.lineWidth = width;
+          ctx3d.beginPath();
+          ctx3d.moveTo(a.sx, a.sy);
+          ctx3d.lineTo(b.sx, b.sy);
+          ctx3d.stroke();
+          ctx3d.restore();
+        }
+
+        // Coordinate Axes
+        const axLen = sceneSpan * 0.75;
+        drawLine3D([-axLen, 0, 0], [axLen, 0, 0], 'rgba(148,163,184,0.35)', 1.2);
+        drawLine3D([0, -axLen, 0], [0, axLen, 0], 'rgba(148,163,184,0.35)', 1.2);
+        drawLine3D([0, 0, -axLen], [0, 0, axLen], 'rgba(148,163,184,0.35)', 1.2);
+        ctx3d.fillStyle = '#94a3b8';
+        ctx3d.font = 'bold 11px sans-serif';
+        const lX = project([axLen * 1.06, 0, 0]), lY = project([0, axLen * 1.06, 0]), lZ = project([0, 0, axLen * 1.06]);
+        ctx3d.fillText('X', lX.sx, lX.sy);
+        ctx3d.fillText('Y', lY.sx, lY.sy);
+        ctx3d.fillText('Z', lZ.sx, lZ.sy);
+
+        // Rotation Axis
+        const axisExtent = sceneSpan * 0.9;
+        const projC = (centerX - axis.P0[0]) * axis.dir[0] + (centerY - axis.P0[1]) * axis.dir[1];
+        drawLine3D(
+          [axis.P0[0] + axis.dir[0] * (projC - axisExtent), axis.P0[1] + axis.dir[1] * (projC - axisExtent), 0],
+          [axis.P0[0] + axis.dir[0] * (projC + axisExtent), axis.P0[1] + axis.dir[1] * (projC + axisExtent), 0],
+          '#fb7185', 2.4, true
+        );
+
+        if (!valid || regions.length === 0) return;
+
+        const quads = [];
+        const sweepRad = (state.sweepDeg * Math.PI) / 180;
+        const spinRad = (state.spinDeg * Math.PI) / 180;
+        const thetaSteps = Math.max(1, Math.round((state.sweepDeg / 360) * 32));
+        const xSteps = 16;
+
+        const lightDir = [0.4, 0.7, -0.6];
+        const lLen = Math.hypot(lightDir[0], lightDir[1], lightDir[2]);
+        lightDir[0] /= lLen; lightDir[1] /= lLen; lightDir[2] /= lLen;
+
+        function pushQuad(p0, p1, p2, p3, rgb, alpha) {
+          const pr0 = project(p0), pr1 = project(p1), pr2 = project(p2), pr3 = project(p3);
+          const v1x = pr1.camPt[0] - pr0.camPt[0], v1y = pr1.camPt[1] - pr0.camPt[1], v1z = pr1.camPt[2] - pr0.camPt[2];
+          const v2x = pr3.camPt[0] - pr0.camPt[0], v2y = pr3.camPt[1] - pr0.camPt[1], v2z = pr3.camPt[2] - pr0.camPt[2];
+          const nx = v1y * v2z - v1z * v2y;
+          const ny = v1z * v2x - v1x * v2z;
+          const nz = v1x * v2y - v1y * v2x;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          const ndotl = Math.abs((nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) / nLen);
+          const shade = 0.42 + 0.58 * ndotl;
+          quads.push({
+            pts: [pr0, pr1, pr2, pr3],
+            z: 0.25 * (pr0.z + pr1.z + pr2.z + pr3.z),
+            fill: `rgba(${Math.min(255, Math.round(rgb[0] * shade))},${Math.min(255, Math.round(rgb[1] * shade))},${Math.min(255, Math.round(rgb[2] * shade))},${alpha})`,
+            stroke: state.wireframe ? `rgba(226,232,240,${state.translucent ? 0.26 : 0.2})` : null
+          });
+        }
+
+        const surfAlpha = state.translucent ? 0.46 : 0.94;
+        const capAlpha = state.translucent ? 0.68 : 0.96;
+
+        for (const reg of regions) {
+          const xs = [];
+          for (let i = 0; i <= xSteps; i++) xs.push(reg.a + (reg.b - reg.a) * (i / xSteps));
+
+          if (sweepRad > 0.001) {
+            for (let t = 0; t < thetaSteps; t++) {
+              const th0 = spinRad + (t / thetaSteps) * sweepRad;
+              const th1 = spinRad + ((t + 1) / thetaSteps) * sweepRad;
+              for (let i = 0; i < xSteps; i++) {
+                const x0 = xs[i], x1 = xs[i + 1];
+                const u0 = evalPoly(reg.upperStd, x0), u1 = evalPoly(reg.upperStd, x1);
+                pushQuad(
+                  rotateAroundAxis(x0, u0, 0, axis.P0, axis.dir, th0),
+                  rotateAroundAxis(x1, u1, 0, axis.P0, axis.dir, th0),
+                  rotateAroundAxis(x1, u1, 0, axis.P0, axis.dir, th1),
+                  rotateAroundAxis(x0, u0, 0, axis.P0, axis.dir, th1),
+                  [99, 102, 241], surfAlpha
+                );
+                const l0 = evalPoly(reg.lowerStd, x0), l1 = evalPoly(reg.lowerStd, x1);
+                pushQuad(
+                  rotateAroundAxis(x0, l0, 0, axis.P0, axis.dir, th0),
+                  rotateAroundAxis(x1, l1, 0, axis.P0, axis.dir, th0),
+                  rotateAroundAxis(x1, l1, 0, axis.P0, axis.dir, th1),
+                  rotateAroundAxis(x0, l0, 0, axis.P0, axis.dir, th1),
+                  [56, 189, 248], surfAlpha
+                );
+              }
+              [reg.a, reg.b].forEach(ex => {
+                const uE = evalPoly(reg.upperStd, ex), lE = evalPoly(reg.lowerStd, ex);
+                if (Math.abs(uE - lE) > 1e-4) {
+                  pushQuad(
+                    rotateAroundAxis(ex, lE, 0, axis.P0, axis.dir, th0),
+                    rotateAroundAxis(ex, uE, 0, axis.P0, axis.dir, th0),
+                    rotateAroundAxis(ex, uE, 0, axis.P0, axis.dir, th1),
+                    rotateAroundAxis(ex, lE, 0, axis.P0, axis.dir, th1),
+                    [129, 140, 248], surfAlpha
+                  );
+                }
+              });
+            }
+          }
+
+          let sliceAngles = [];
+          if (state.animMode === 'spin') sliceAngles = [spinRad];
+          else if (state.sweepDeg < 358) sliceAngles = state.sweepDeg === 0 ? [0] : [spinRad, spinRad + sweepRad];
+
+          for (const ang of sliceAngles) {
+            for (let i = 0; i < xSteps; i++) {
+              const x0 = xs[i], x1 = xs[i + 1];
+              const l0 = evalPoly(reg.lowerStd, x0), u0 = evalPoly(reg.upperStd, x0);
+              const l1 = evalPoly(reg.lowerStd, x1), u1 = evalPoly(reg.upperStd, x1);
+              pushQuad(
+                rotateAroundAxis(x0, l0, 0, axis.P0, axis.dir, ang),
+                rotateAroundAxis(x1, l1, 0, axis.P0, axis.dir, ang),
+                rotateAroundAxis(x1, u1, 0, axis.P0, axis.dir, ang),
+                rotateAroundAxis(x0, u0, 0, axis.P0, axis.dir, ang),
+                [251, 191, 36], capAlpha
+              );
+            }
+          }
+        }
+
+        quads.sort((a, b) => b.z - a.z);
+        for (const q of quads) {
+          ctx3d.beginPath();
+          ctx3d.moveTo(q.pts[0].sx, q.pts[0].sy);
+          ctx3d.lineTo(q.pts[1].sx, q.pts[1].sy);
+          ctx3d.lineTo(q.pts[2].sx, q.pts[2].sy);
+          ctx3d.lineTo(q.pts[3].sx, q.pts[3].sy);
+          ctx3d.closePath();
+          ctx3d.fillStyle = q.fill;
+          ctx3d.fill();
+          if (q.stroke) {
+            ctx3d.strokeStyle = q.stroke;
+            ctx3d.lineWidth = 0.7;
+            ctx3d.stroke();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. 2D GRAPH RENDERER
+      // =========================================================================
+      const canvas2d = document.getElementById('canvas2d');
+      const ctx2d = canvas2d.getContext('2d');
+
+      function getNiceStep(range, target = 7) {
+        const rough = range / target;
+        const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+        const frac = rough / pow10;
+        const nice = frac <= 1.5 ? 1 : (frac <= 3.5 ? 2 : (frac <= 7.5 ? 5 : 10));
+        return nice * pow10;
+      }
+
+      function autoFit2D() {
+        if (!state.calc) return;
+        const { stdList, regions, intersections, axis } = state.calc;
+        const keyXs = [0], keyYs = [0];
+        intersections.forEach(pt => {
+          if (Math.abs(pt.x) < 25 && Math.abs(pt.y) < 100) { keyXs.push(pt.x); keyYs.push(pt.y); }
+        });
+        regions.forEach(reg => {
+          keyXs.push(reg.a, reg.b);
+          const mid = 0.5 * (reg.a + reg.b);
+          keyYs.push(evalPoly(reg.upperStd, mid), evalPoly(reg.lowerStd, mid));
+        });
+        if (state.axisType === 'yk') keyYs.push(axis.k);
+        if (state.axisType === 'xk') keyXs.push(axis.k);
+
+        let xLow = Math.min(...keyXs), xHigh = Math.max(...keyXs);
+        const spanX = Math.max(xHigh - xLow, 4);
+        xLow -= spanX * 0.35; xHigh += spanX * 0.35;
+
+        let yLow = Math.min(...keyYs), yHigh = Math.max(...keyYs);
+        const sLow = regions.length ? Math.min(...regions.map(r => r.a)) : Math.max(xLow, -3);
+        const sHigh = regions.length ? Math.max(...regions.map(r => r.b)) : Math.min(xHigh, 3);
+        for (let i = 0; i <= 50; i++) {
+          const x = sLow + (sHigh - sLow) * (i / 50);
+          stdList.forEach(std => {
+            const y = evalPoly(std, x);
+            if (Number.isFinite(y) && Math.abs(y) < 80) { yLow = Math.min(yLow, y); yHigh = Math.max(yHigh, y); }
+          });
+        }
+        const spanY = Math.max(yHigh - yLow, 4);
+        yLow -= spanY * 0.28; yHigh += spanY * 0.28;
+        state.view2D = { xMin: xLow, xMax: xHigh, yMin: yLow, yMax: yHigh };
+        draw2D();
+      }
+
+      function draw2D() {
+        if (!state.calc) return;
+        const wrapper = document.getElementById('canvas2dWrapper');
+        const W = wrapper.clientWidth, H = wrapper.clientHeight;
+        if (W <= 0 || H <= 0) return;
+
+        const { xMin, xMax, yMin, yMax } = state.view2D;
+        const { stdList, valid, regions, intersections, axis } = state.calc;
+        const toPxX = x => ((x - xMin) / (xMax - xMin)) * W;
+        const toPxY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+
+        ctx2d.clearRect(0, 0, W, H);
+        ctx2d.fillStyle = '#ffffff';
+        ctx2d.fillRect(0, 0, W, H);
+
+        // Grid
+        const stepX = getNiceStep(xMax - xMin, Math.max(5, Math.floor(W / 70)));
+        const stepY = getNiceStep(yMax - yMin, Math.max(4, Math.floor(H / 55)));
+        ctx2d.strokeStyle = '#f1f5f9';
+        ctx2d.lineWidth = 1;
+        ctx2d.beginPath();
+        for (let x = Math.ceil(xMin / stepX) * stepX; x <= xMax; x += stepX) {
+          const px = Math.round(toPxX(x)) + 0.5;
+          ctx2d.moveTo(px, 0); ctx2d.lineTo(px, H);
+        }
+        for (let y = Math.ceil(yMin / stepY) * stepY; y <= yMax; y += stepY) {
+          const py = Math.round(toPxY(y)) + 0.5;
+          ctx2d.moveTo(0, py); ctx2d.lineTo(W, py);
+        }
+        ctx2d.stroke();
+
+        // Shaded Region
+        if (valid && regions.length > 0) {
+          for (const reg of regions) {
+            ctx2d.beginPath();
+            for (let i = 0; i <= 70; i++) {
+              const x = reg.a + (reg.b - reg.a) * (i / 70);
+              const y = evalPoly(reg.upperStd, x);
+              if (i === 0) ctx2d.moveTo(toPxX(x), toPxY(y));
+              else ctx2d.lineTo(toPxX(x), toPxY(y));
+            }
+            for (let i = 70; i >= 0; i--) {
+              const x = reg.a + (reg.b - reg.a) * (i / 70);
+              ctx2d.lineTo(toPxX(x), toPxY(evalPoly(reg.lowerStd, x)));
+            }
+            ctx2d.closePath();
+            ctx2d.fillStyle = 'rgba(67, 56, 202, 0.22)';
+            ctx2d.fill();
+          }
+        }
+
+        // Axes
+        const axX = toPxX(0), axY = toPxY(0);
+        ctx2d.strokeStyle = '#64748b';
+        ctx2d.lineWidth = 1.4;
+        if (axY >= 0 && axY <= H) { ctx2d.beginPath(); ctx2d.moveTo(0, axY); ctx2d.lineTo(W, axY); ctx2d.stroke(); }
+        if (axX >= 0 && axX <= W) { ctx2d.beginPath(); ctx2d.moveTo(axX, 0); ctx2d.lineTo(axX, H); ctx2d.stroke(); }
+
+        ctx2d.fillStyle = '#64748b';
+        ctx2d.font = '11px sans-serif';
+        ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'top';
+        const lblY = Math.min(Math.max(axY + 4, 4), H - 15);
+        for (let x = Math.ceil(xMin / stepX) * stepX; x <= xMax; x += stepX) {
+          if (Math.abs(x) < 1e-8) continue;
+          const px = toPxX(x);
+          if (px > 16 && px < W - 16) ctx2d.fillText(formatExactValue(x, false), px, lblY);
+        }
+        ctx2d.textAlign = 'right'; ctx2d.textBaseline = 'middle';
+        const lblX = Math.min(Math.max(axX - 5, 24), W - 5);
+        for (let y = Math.ceil(yMin / stepY) * stepY; y <= yMax; y += stepY) {
+          if (Math.abs(y) < 1e-8) continue;
+          const py = toPxY(y);
+          if (py > 12 && py < H - 12) ctx2d.fillText(formatExactValue(y, false), lblX, py);
+        }
+
+        // Curves
+        const samples = Math.max(W, 280);
+        stdList.forEach((std, idx) => {
+          ctx2d.strokeStyle = FUNC_META[idx].color;
+          ctx2d.lineWidth = 2.4;
+          ctx2d.beginPath();
+          let started = false;
+          for (let i = 0; i <= samples; i++) {
+            const px = (i / samples) * W;
+            const x = xMin + (i / samples) * (xMax - xMin);
+            const py = toPxY(evalPoly(std, x));
+            if (py >= -H * 2 && py <= H * 3) {
+              if (!started) { ctx2d.moveTo(px, py); started = true; }
+              else ctx2d.lineTo(px, py);
+            } else started = false;
+          }
+          ctx2d.stroke();
+        });
+
+        // Rotation Axis
+        ctx2d.save();
+        ctx2d.strokeStyle = '#e11d48';
+        ctx2d.lineWidth = 2.4;
+        ctx2d.setLineDash([7, 5]);
+        ctx2d.beginPath();
+        if (state.axisType === 'x' || state.axisType === 'yk') {
+          const py = toPxY(state.axisType === 'x' ? 0 : axis.k);
+          ctx2d.moveTo(0, py); ctx2d.lineTo(W, py);
+        } else if (state.axisType === 'y' || state.axisType === 'xk') {
+          const px = toPxX(state.axisType === 'y' ? 0 : axis.k);
+          ctx2d.moveTo(px, 0); ctx2d.lineTo(px, H);
+        } else {
+          ctx2d.moveTo(toPxX(xMin), toPxY(axis.m * xMin + axis.n));
+          ctx2d.lineTo(toPxX(xMax), toPxY(axis.m * xMax + axis.n));
+        }
+        ctx2d.stroke();
+        ctx2d.restore();
+
+        // Intersections with exact labels
+        intersections.forEach((pt, idx) => {
+          const px = toPxX(pt.x), py = toPxY(pt.y);
+          if (px < -10 || px > W + 10 || py < -10 || py > H + 10) return;
+          ctx2d.beginPath();
+          ctx2d.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx2d.fillStyle = '#0f172a';
+          ctx2d.fill();
+          ctx2d.strokeStyle = '#ffffff';
+          ctx2d.lineWidth = 1.6;
+          ctx2d.stroke();
+
+          const lbl = `(${formatExactValue(pt.x)}, ${formatExactValue(pt.y)})`;
+          ctx2d.font = 'bold 11px sans-serif';
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+          const tw = ctx2d.measureText(lbl).width;
+          const bx = Math.min(Math.max(px, tw / 2 + 6), W - tw / 2 - 6);
+          const by = Math.min(Math.max(py + (idx % 2 === 0 ? -14 : 16), 12), H - 12);
+          ctx2d.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx2d.fillRect(bx - tw / 2 - 3, by - 7, tw + 6, 14);
+          ctx2d.fillStyle = '#0f172a';
+          ctx2d.fillText(lbl, bx, by);
+        });
+      }
+
+      function resizeCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        [
+          { canvas: canvas3d, ctx: ctx3d, wrapper: document.getElementById('canvas3dWrapper') },
+          { canvas: canvas2d, ctx: ctx2d, wrapper: document.getElementById('canvas2dWrapper') }
+        ].forEach(({ canvas, ctx, wrapper }) => {
+          const rect = wrapper.getBoundingClientRect();
+          canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+          canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+        draw3D();
+        draw2D();
+      }
+
+      // =========================================================================
+      // 8. UI RENDERING
+      // =========================================================================
+      function renderModeTabs() {
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+        document.getElementById('modeDescBadge').textContent = MODE_INFO[state.mode].desc;
+        document.getElementById('intervalInputContainer').classList.toggle('hidden', state.mode !== 'interval');
+      }
+
+      function renderAxisUI() {
+        document.querySelectorAll('.axis-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.axis === state.axisType);
+        });
+        document.getElementById('axisParamK').classList.toggle('hidden', state.axisType !== 'yk' && state.axisType !== 'xk');
+        document.getElementById('axisParamOblique').classList.toggle('hidden', state.axisType !== 'oblique');
+        if (state.axisType === 'yk') document.getElementById('axisParamKLabel').textContent = '수평선 y = k 의 k 값 (정수·분수)';
+        if (state.axisType === 'xk') document.getElementById('axisParamKLabel').textContent = '수직선 x = k 의 k 값 (정수·분수)';
+        document.getElementById('axisFormulaBadge').textContent = state.calc.axis.label;
+        document.getElementById('axisWarningBox').classList.toggle('hidden', !state.calc.axisPenetrates);
+      }
+
+      function renderPresets() {
+        const container = document.getElementById('presetButtons');
+        container.innerHTML = '';
+        PRESETS[state.mode].forEach(p => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preset-btn';
+          btn.textContent = p.label;
+          btn.addEventListener('click', () => {
+            p.funcs.forEach((f, idx) => { state.funcs[idx] = { deg: f.deg, raw: [...f.raw] }; });
+            if (p.a !== undefined) {
+              state.intervalARaw = p.a; state.intervalBRaw = p.b;
+              document.getElementById('inputA').value = p.a;
+              document.getElementById('inputB').value = p.b;
+            }
+            if (p.axis) {
+              state.axisType = p.axis;
+              if (p.k !== undefined) {
+                state.axisKRaw = p.k;
+                document.getElementById('inputAxisK').value = p.k;
+              }
+            }
+            resetQuizState();
+            renderFunctionCards();
+            updateAll(true);
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function getStandardForm(deg) {
+        if (deg === 1) return 'y = mx + n';
+        if (deg === 2) return 'y = ax² + bx + c';
+        if (deg === 3) return 'y = ax³ + bx² + cx + d';
+        return 'y = ax⁴ + bx³ + cx² + dx + e';
+      }
+
+      function getCoeffLabels(deg) {
+        if (deg === 1) return ['m (기울기)', 'n (y절편)'];
+        if (deg === 2) return ['a (x²)', 'b (x)', 'c (상수)'];
+        if (deg === 3) return ['a (x³)', 'b (x²)', 'c (x)', 'd (상수)'];
+        return ['a (x⁴)', 'b (x³)', 'c (x²)', 'd (x)', 'e (상수)'];
+      }
+
+      function renderFunctionCards() {
+        const container = document.getElementById('functionsContainer');
+        const count = MODE_INFO[state.mode].count;
+        container.innerHTML = '';
+
+        for (let fIdx = 0; fIdx < count; fIdx++) {
+          const fObj = state.funcs[fIdx];
+          const labels = getCoeffLabels(fObj.deg);
+          const stdForm = getStandardForm(fObj.deg);
+          const std = rawToStd(fObj.raw);
+
+          const card = document.createElement('div');
+          card.className = `fn-card fn-${fIdx}`;
+
+          const inputsHtml = labels.map((lbl, cIdx) => `
+            <div>
+              <label class="input-label">${lbl}</label>
+              <input type="text" class="text-input fn-coeff-input" data-fidx="${fIdx}" data-cidx="${cIdx}" value="${fObj.raw[cIdx]}" placeholder="0" />
+            </div>
+          `).join('');
+
+          card.innerHTML = `
+            <div class="fn-card-top">
+              <span class="fn-base-badge">기본형: ${stdForm}</span>
+              <select data-fidx="${fIdx}" class="select-input fn-deg-select" aria-label="${FUNC_META[fIdx].name} 차수 선택">
+                <option value="1" ${fObj.deg === 1 ? 'selected' : ''}>1차함수</option>
+                <option value="2" ${fObj.deg === 2 ? 'selected' : ''}>2차함수</option>
+                <option value="3" ${fObj.deg === 3 ? 'selected' : ''}>3차함수</option>
+                <option value="4" ${fObj.deg === 4 ? 'selected' : ''}>4차함수</option>
+              </select>
+            </div>
+            <div id="formulaPreview_${fIdx}" class="fn-formula">현재 식: ${formatPoly(std, FUNC_META[fIdx].name)}</div>
+            <div class="coeff-grid">${inputsHtml}</div>
+          `;
+          container.appendChild(card);
+        }
+
+        container.querySelectorAll('.fn-deg-select').forEach(sel => {
+          sel.addEventListener('change', (e) => {
+            const fIdx = Number(e.target.dataset.fidx);
+            const newDeg = Number(e.target.value);
+            const oldRaw = state.funcs[fIdx].raw;
+            const newRaw = new Array(newDeg + 1).fill('0');
+            for (let i = 0; i < Math.min(oldRaw.length, newRaw.length); i++) {
+              newRaw[newRaw.length - 1 - i] = oldRaw[oldRaw.length - 1 - i];
+            }
+            const leadVal = parseMathExpr(newRaw[0]);
+            if (!Number.isFinite(leadVal) || Math.abs(leadVal) < 1e-9) newRaw[0] = '1';
+            state.funcs[fIdx] = { deg: newDeg, raw: newRaw };
+            resetQuizState();
+            renderFunctionCards();
+            updateAll(true);
+          });
+        });
+
+        container.querySelectorAll('.fn-coeff-input').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const fIdx = Number(e.target.dataset.fidx);
+            const cIdx = Number(e.target.dataset.cidx);
+            state.funcs[fIdx].raw[cIdx] = e.target.value;
+            const std = rawToStd(state.funcs[fIdx].raw);
+            const previewEl = document.getElementById(`formulaPreview_${fIdx}`);
+            if (previewEl) previewEl.textContent = `현재 식: ${formatPoly(std, FUNC_META[fIdx].name)}`;
+            resetQuizState();
+            updateAll(false);
+          });
+        });
+      }
+
+      function renderAxesSideToggle() {
+        const box = document.getElementById('axesSideToggleContainer');
+        const { leftRoot, rightRoot } = state.calc;
+        if (state.mode === 'axes' && leftRoot !== null && rightRoot !== null) {
+          box.classList.remove('hidden');
+          const btnL = document.getElementById('btnAxesLeft');
+          const btnR = document.getElementById('btnAxesRight');
+          btnL.textContent = `왼쪽 [${formatExactValue(leftRoot)}, 0]`;
+          btnR.textContent = `오른쪽 [0, ${formatExactValue(rightRoot)}]`;
+          btnL.className = state.axesSide === 'left' ? 'btn-primary' : 'btn-soft';
+          btnR.className = state.axesSide === 'right' ? 'btn-primary' : 'btn-soft';
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      function renderLegendAndSummary() {
+        const count = MODE_INFO[state.mode].count;
+        const legendEl = document.getElementById('graphLegend');
+        let html = '';
+        for (let i = 0; i < count; i++) {
+          html += `
+            <span style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:${FUNC_META[i].color};">
+              <span style="width:12px; height:3px; border-radius:2px; background:${FUNC_META[i].color}; display:inline-block;"></span>
+              <span>${FUNC_META[i].name}</span>
+            </span>
+          `;
+        }
+        html += `
+          <span style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:#e11d48;">
+            <span style="width:14px; border-top:2px dashed #e11d48; display:inline-block;"></span>
+            <span>회전축</span>
+          </span>
+        `;
+        legendEl.innerHTML = html;
+
+        const pts = state.calc.intersections;
+        const ptStr = pts.length > 0
+          ? pts.slice(0, 6).map(p => `(${formatExactValue(p.x)}, ${formatExactValue(p.y)})`).join(', ')
+          : '없음';
+        document.getElementById('intersectionsSummary').textContent = `주요 교점: ${ptStr}`;
+      }
+
+      function renderHintAndAnswer() {
+        const { valid, guidance, regions, axis, totalArea, volumeOverPi, methodName } = state.calc;
+        const guideBox = document.getElementById('modeGuidance');
+        const quizArea = document.getElementById('quizInputArea');
+        const hintBox = document.getElementById('hintBox');
+        const answerBox = document.getElementById('answerBox');
+
+        if (!valid) {
+          guideBox.innerHTML = `⚠️ ${guidance}`;
+          guideBox.classList.remove('hidden');
+          quizArea.style.opacity = '0.5';
+          quizArea.style.pointerEvents = 'none';
+          hintBox.classList.add('hidden');
+          answerBox.classList.add('hidden');
+          return;
+        }
+
+        guideBox.classList.add('hidden');
+        quizArea.style.opacity = '1';
+        quizArea.style.pointerEvents = 'auto';
+
+        if (state.hintOpen) {
+          const xs = [...new Set(regions.flatMap(r => [r.a, r.b]))].sort((a, b) => a - b);
+          const xText = xs.map(x => formatExactValue(x)).join(', ');
+          let formulaHint = '';
+
+          if (state.axisType === 'x' || state.axisType === 'yk') {
+            const kStr = state.axisType === 'x' ? '' : ` - (${formatExactValue(axis.k)})`;
+            const lines = regions.map(r =>
+              `<li>구간 [${formatExactValue(r.a)}, ${formatExactValue(r.b)}]: π ∫ (R(x)² - r(x)²) dx &nbsp;(위: ${r.upperName}${kStr}, 아래: ${r.lowerName}${kStr})</li>`
+            ).join('');
+            formulaHint = `<ul style="margin:4px 0 0 16px; padding:0;">${lines}</ul>`;
+          } else if (state.axisType === 'y' || state.axisType === 'xk') {
+            const kPart = state.axisType === 'y' ? '|x|' : `|x - (${formatExactValue(axis.k)})|`;
+            const lines = regions.map(r =>
+              `<li>구간 [${formatExactValue(r.a)}, ${formatExactValue(r.b)}]: 2π ∫ ${kPart} · (${r.upperName} - ${r.lowerName}) dx</li>`
+            ).join('');
+            formulaHint = `<ul style="margin:4px 0 0 16px; padding:0;">${lines}</ul>`;
+          } else {
+            formulaHint = `<div style="margin-top:4px;">파푸스 정리: V = 2π · d · S &nbsp;(d: 무게중심에서 회전축까지의 거리, S: 영역 넓이)</div>`;
+          }
+
+          hintBox.innerHTML = `
+            <div style="font-weight:800; margin-bottom:4px;">💡 핵심 풀이 힌트 (${methodName})</div>
+            <div><strong>1. 회전축:</strong> ${axis.label}</div>
+            <div><strong>2. 적분 경계(x좌표):</strong> x = ${xText}</div>
+            <div><strong>3. 적분식 구조:</strong> ${formulaHint}</div>
+          `;
+          hintBox.classList.remove('hidden');
+          document.getElementById('btnToggleHintText').textContent = '힌트 숨기기';
+        } else {
+          hintBox.classList.add('hidden');
+          document.getElementById('btnToggleHintText').textContent = '간략한 힌트 보기';
+        }
+
+        if (state.answerRevealed) {
+          document.getElementById('finalVolPi').textContent = formatPiValue(volumeOverPi);
+          document.getElementById('finalBaseArea').textContent = formatExactValue(totalArea);
+          document.getElementById('finalMethodTag').textContent = methodName;
+          answerBox.classList.remove('hidden');
+          document.getElementById('btnRevealAnswerText').textContent = '정답 숨기기';
+        } else {
+          answerBox.classList.add('hidden');
+          document.getElementById('btnRevealAnswerText').textContent = '정답 보기';
+        }
+      }
+
+      function renderLockUI() {
+        const btn = document.getElementById('btnToggleAxisLock');
+        const badge = document.getElementById('lockStatusBadge');
+        const sub = document.getElementById('viewer3dSubtitle');
+        if (state.axisLocked) {
+          btn.className = 'btn-amber';
+          btn.textContent = '🔒 축 고정 모드';
+          badge.className = 'overlay-pill locked';
+          badge.textContent = '🔒 축 고정됨';
+          canvas3d.classList.remove('cursor-grab');
+          canvas3d.classList.add('cursor-default');
+          sub.textContent = '축이 고정된 상태에서 회전 모양을 관찰합니다. 축을 풀면 마우스로 자유롭게 돌릴 수 있어요.';
+        } else {
+          btn.className = 'btn-emerald';
+          btn.textContent = '🔓 축 풀기 (자유 회전)';
+          badge.className = 'overlay-pill unlocked';
+          badge.textContent = '🔓 자유 회전 가능';
+          canvas3d.classList.remove('cursor-default');
+          canvas3d.classList.add('cursor-grab');
+          sub.textContent = '마우스 드래그로 3D 입체를 자유롭게 돌리고, 휠로 확대·축소할 수 있습니다.';
+        }
+      }
+
+      function renderAnimUI() {
+        const playBtn = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playPauseIcon');
+        const playLbl = document.getElementById('playPauseLabel');
+        if (state.animating) {
+          playBtn.className = 'btn-rose';
+          playIcon.textContent = '⏸';
+          playLbl.textContent = '정지';
+        } else {
+          playBtn.className = 'btn-primary';
+          playIcon.textContent = '▶';
+          playLbl.textContent = '회전 시작';
+        }
+
+        document.getElementById('btnAnimSweep').classList.toggle('active', state.animMode === 'sweep');
+        document.getElementById('btnAnimSpin').classList.toggle('active', state.animMode === 'spin');
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.speed) === state.animSpeed);
+        });
+
+        const slider = document.getElementById('sweepSlider');
+        const lbl = document.getElementById('angleOverlayLabel');
+        const txt = document.getElementById('angleOverlayText');
+        if (state.animMode === 'sweep') {
+          lbl.textContent = '회전각';
+          txt.textContent = `${Math.round(state.sweepDeg)}°`;
+          slider.value = Math.round(state.sweepDeg);
+        } else {
+          lbl.textContent = '자전각';
+          txt.textContent = `${Math.round(state.spinDeg)}°`;
+          slider.value = Math.round(state.spinDeg);
+        }
+
+        document.getElementById('btnToggleTranslucent').textContent = state.translucent ? '반투명 ON' : '반투명 OFF';
+        document.getElementById('btnToggleWireframe').textContent = state.wireframe ? '와이어프레임 ON' : '와이어프레임 OFF';
+      }
+
+      function updateAll(shouldAutoFit = false) {
+        computeAll();
+        renderModeTabs();
+        renderAxisUI();
+        renderAxesSideToggle();
+        renderLegendAndSummary();
+        renderHintAndAnswer();
+        if (shouldAutoFit) autoFit2D();
+        else draw2D();
+        draw3D();
+      }
+
+      // =========================================================================
+      // 9. QUIZ GRADING & RANDOM PROBLEM GENERATOR
+      // =========================================================================
+      function resetQuizState() {
+        state.hintOpen = false;
+        state.answerRevealed = false;
+        const fb = document.getElementById('quizFeedback');
+        fb.classList.add('hidden');
+        fb.textContent = '';
+        document.getElementById('studentAnswerInput').value = '';
+      }
+
+      function checkAnswer() {
+        if (!state.calc || !state.calc.valid) return;
+        const raw = document.getElementById('studentAnswerInput').value;
+        const val = parseMathExpr(raw);
+        const fb = document.getElementById('quizFeedback');
+        fb.classList.remove('hidden');
+
+        if (!Number.isFinite(val)) {
+          fb.className = 'alert alert-amber';
+          fb.textContent = '정수, 분수, √ 또는 π 형태로 입력해 주세요. (예: 16/15 pi, 8π, 4*sqrt(2)/3 pi)';
+          return;
+        }
+
+        const expected = state.calc.volume;
+        const expectedOverPi = state.calc.volumeOverPi;
+        const tol = Math.max(0.015, Math.abs(expected) * 0.005);
+
+        if (Math.abs(val - expected) <= tol) {
+          fb.className = 'alert alert-emerald';
+          fb.innerHTML = `🎉 정답입니다! 정확하게 계산하셨어요. (정답: ${formatPiValue(expectedOverPi)})`;
+          state.answerRevealed = true;
+          renderHintAndAnswer();
+        } else if (Math.abs(val - expectedOverPi) <= Math.max(0.01, Math.abs(expectedOverPi) * 0.005)) {
+          fb.className = 'alert alert-amber';
+          fb.innerHTML = `거의 맞았어요! 회전체 부피에는 <strong>π</strong>가 곱해집니다. 뒤에 <code>pi</code> 또는 <code>π</code>를 붙여 다시 확인해 보세요.`;
+        } else {
+          fb.className = 'alert alert-rose';
+          fb.innerHTML = `아쉽네요, 다시 확인해 보세요! 힌트 버튼을 눌러 회전축과 적분식을 점검해 보세요.`;
+        }
+      }
+
+      function generateRandomProblem() {
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const m = state.mode;
+
+        if (m === 'xaxis') {
+          const type = pick([0, 1]);
+          if (type === 0) {
+            const r = pick([2, 3, 4]);
+            state.funcs[0] = { deg: 2, raw: ['-1', String(r), '0'] };
+          } else {
+            const k = pick([2, 3, 4]);
+            state.funcs[0] = { deg: 2, raw: ['-1', '0', String(k)] };
+          }
+          state.axisType = pick(['x', 'yk']);
+          if (state.axisType === 'yk') {
+            state.axisKRaw = '-1';
+            document.getElementById('inputAxisK').value = '-1';
+          }
+        } else if (m === 'axes') {
+          const slope = pick(['-1', '-2', '-1/2']);
+          const yInt = pick(['2', '3', '4']);
+          state.funcs[0] = { deg: 1, raw: [slope, yInt] };
+          state.axisType = pick(['x', 'y']);
+        } else if (m === 'interval') {
+          const deg = pick([1, 2]);
+          if (deg === 1) state.funcs[0] = { deg: 1, raw: [pick(['1/2', '1']), pick(['1', '2'])] };
+          else state.funcs[0] = { deg: 2, raw: ['1', '0', pick(['0', '1'])] };
+          state.intervalARaw = '0';
+          state.intervalBRaw = pick(['2', '3']);
+          document.getElementById('inputA').value = state.intervalARaw;
+          document.getElementById('inputB').value = state.intervalBRaw;
+          state.axisType = pick(['x', 'y']);
+        } else if (m === 'two') {
+          const k = pick(['1', '2']);
+          state.funcs[0] = { deg: 1, raw: [k, '0'] };
+          state.funcs[1] = { deg: 2, raw: ['1', '0', '0'] };
+          state.axisType = pick(['x', 'y']);
+        } else if (m === 'three') {
+          const h = pick(['2', '4']);
+          state.funcs[0] = { deg: 1, raw: ['1', '0'] };
+          state.funcs[1] = { deg: 1, raw: ['-1', h] };
+          state.funcs[2] = { deg: 1, raw: ['0', '0'] };
+          state.axisType = pick(['x', 'y']);
+        }
+
+        resetQuizState();
+        renderFunctionCards();
+        updateAll(true);
+      }
+
+      // =========================================================================
+      // 10. ANIMATION LOOP
+      // =========================================================================
+      let lastTime = 0;
+      function animLoop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min((ts - lastTime) / 1000, 0.1);
+        lastTime = ts;
+
+        if (state.animating) {
+          const degPerSec = 90 * state.animSpeed;
+          if (state.animMode === 'sweep') {
+            state.sweepDeg += degPerSec * dt;
+            if (state.sweepDeg >= 360) state.sweepDeg = state.sweepDeg % 360;
+          } else {
+            state.spinDeg = (state.spinDeg + degPerSec * dt) % 360;
+          }
+          renderAnimUI();
+          draw3D();
+        }
+        requestAnimationFrame(animLoop);
+      }
+
+      function showLockHintToast() {
+        const toast = document.getElementById('lockHintToast');
+        toast.classList.remove('hidden');
+        if (state.lockHintTimer) clearTimeout(state.lockHintTimer);
+        state.lockHintTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+      }
+
+      // =========================================================================
+      // 11. EVENT LISTENERS
+      // =========================================================================
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const newMode = btn.dataset.mode;
+          if (newMode === state.mode) return;
+          state.mode = newMode;
+          const first = PRESETS[newMode][0];
+          first.funcs.forEach((f, idx) => { state.funcs[idx] = { deg: f.deg, raw: [...f.raw] }; });
+          if (first.a !== undefined) {
+            state.intervalARaw = first.a; state.intervalBRaw = first.b;
+            document.getElementById('inputA').value = first.a;
+            document.getElementById('inputB').value = first.b;
+          }
+          if (first.axis) {
+            state.axisType = first.axis;
+            if (first.k !== undefined) {
+              state.axisKRaw = first.k;
+              document.getElementById('inputAxisK').value = first.k;
+            }
+          }
+          resetQuizState();
+          renderPresets();
+          renderFunctionCards();
+          updateAll(true);
+        });
+      });
+
+      document.querySelectorAll('.axis-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.axisType = btn.dataset.axis;
+          resetQuizState();
+          updateAll(true);
+        });
+      });
+
+      document.getElementById('inputAxisK').addEventListener('input', e => {
+        state.axisKRaw = e.target.value;
+        resetQuizState();
+        updateAll(false);
+      });
+      document.getElementById('inputAxisM').addEventListener('input', e => {
+        state.axisMRaw = e.target.value;
+        resetQuizState();
+        updateAll(false);
+      });
+      document.getElementById('inputAxisN').addEventListener('input', e => {
+        state.axisNRaw = e.target.value;
+        resetQuizState();
+        updateAll(false);
+      });
+
+      document.getElementById('inputA').addEventListener('input', e => {
+        state.intervalARaw = e.target.value;
+        resetQuizState();
+        updateAll(false);
+      });
+      document.getElementById('inputB').addEventListener('input', e => {
+        state.intervalBRaw = e.target.value;
+        resetQuizState();
+        updateAll(false);
+      });
+
+      document.getElementById('btnAxesLeft').addEventListener('click', () => {
+        state.axesSide = 'left';
+        resetQuizState();
+        updateAll(false);
+      });
+      document.getElementById('btnAxesRight').addEventListener('click', () => {
+        state.axesSide = 'right';
+        resetQuizState();
+        updateAll(false);
+      });
+
+      document.getElementById('btnCheckAnswer').addEventListener('click', checkAnswer);
+      document.getElementById('studentAnswerInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') checkAnswer();
+      });
+
+      document.getElementById('btnToggleHint').addEventListener('click', () => {
+        state.hintOpen = !state.hintOpen;
+        renderHintAndAnswer();
+      });
+      document.getElementById('btnRevealAnswer').addEventListener('click', () => {
+        state.answerRevealed = !state.answerRevealed;
+        renderHintAndAnswer();
+      });
+      document.getElementById('btnRandomProblem').addEventListener('click', generateRandomProblem);
+
+      // 3D Viewer Controls
+      document.getElementById('btnToggleAxisLock').addEventListener('click', () => {
+        state.axisLocked = !state.axisLocked;
+        renderLockUI();
+      });
+      document.getElementById('btnToggleTranslucent').addEventListener('click', () => {
+        state.translucent = !state.translucent;
+        renderAnimUI();
+        draw3D();
+      });
+      document.getElementById('btnToggleWireframe').addEventListener('click', () => {
+        state.wireframe = !state.wireframe;
+        renderAnimUI();
+        draw3D();
+      });
+      document.getElementById('btnReset3D').addEventListener('click', () => {
+        state.cam3D = { yaw: -0.65, pitch: 0.42, zoom: 1.0 };
+        draw3D();
+      });
+
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        if (!state.animating && state.animMode === 'sweep' && state.sweepDeg >= 358) {
+          state.sweepDeg = 0;
+        }
+        state.animating = !state.animating;
+        renderAnimUI();
+        draw3D();
+      });
+
+      document.getElementById('btnAnimSweep').addEventListener('click', () => {
+        state.animMode = 'sweep';
+        state.spinDeg = 0;
+        renderAnimUI();
+        draw3D();
+      });
+      document.getElementById('btnAnimSpin').addEventListener('click', () => {
+        state.animMode = 'spin';
+        state.sweepDeg = 360;
+        renderAnimUI();
+        draw3D();
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.animSpeed = Number(btn.dataset.speed);
+          renderAnimUI();
+        });
+      });
+
+      document.getElementById('sweepSlider').addEventListener('input', e => {
+        const val = Number(e.target.value);
+        if (state.animMode === 'sweep') state.sweepDeg = val;
+        else state.spinDeg = val;
+        renderAnimUI();
+        draw3D();
+      });
+
+      // 3D Canvas Interaction
+      function startDrag3D(x, y) {
+        if (state.axisLocked) {
+          showLockHintToast();
+          return;
+        }
+        state.drag3D = { active: true, x, y, yaw: state.cam3D.yaw, pitch: state.cam3D.pitch };
+      }
+      function moveDrag3D(x, y) {
+        if (!state.drag3D.active) return;
+        state.cam3D.yaw = state.drag3D.yaw + (x - state.drag3D.x) * 0.01;
+        state.cam3D.pitch = Math.max(-1.45, Math.min(1.45, state.drag3D.pitch + (y - state.drag3D.y) * 0.01));
+        draw3D();
+      }
+      function endDrag3D() { state.drag3D.active = false; }
+
+      canvas3d.addEventListener('mousedown', e => startDrag3D(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => moveDrag3D(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endDrag3D);
+      canvas3d.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) startDrag3D(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas3d.addEventListener('touchmove', e => {
+        if (state.drag3D.active && e.touches.length === 1) moveDrag3D(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas3d.addEventListener('touchend', endDrag3D);
+      canvas3d.addEventListener('wheel', e => {
+        if (state.axisLocked) return;
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        state.cam3D.zoom = Math.max(0.4, Math.min(2.6, state.cam3D.zoom * factor));
+        draw3D();
+      }, { passive: false });
+
+      // 2D Canvas Interaction
+      function zoom2D(factor) {
+        const { xMin, xMax, yMin, yMax } = state.view2D;
+        const cx = 0.5 * (xMin + xMax), cy = 0.5 * (yMin + yMax);
+        const hw = 0.5 * (xMax - xMin) * factor, hh = 0.5 * (yMax - yMin) * factor;
+        state.view2D = { xMin: cx - hw, xMax: cx + hw, yMin: cy - hh, yMax: cy + hh };
+        draw2D();
+      }
+      document.getElementById('btnZoomIn2D').addEventListener('click', () => zoom2D(0.75));
+      document.getElementById('btnZoomOut2D').addEventListener('click', () => zoom2D(1.33));
+      document.getElementById('btnReset2D').addEventListener('click', autoFit2D);
+
+      function startDrag2D(x, y) {
+        state.drag2D = { active: true, x, y, view: { ...state.view2D } };
+      }
+      function moveDrag2D(x, y) {
+        if (!state.drag2D.active) return;
+        const wrapper = document.getElementById('canvas2dWrapper');
+        const W = wrapper.clientWidth, H = wrapper.clientHeight;
+        const v = state.drag2D.view;
+        const dxMath = ((x - state.drag2D.x) / W) * (v.xMax - v.xMin);
+        const dyMath = ((y - state.drag2D.y) / H) * (v.yMax - v.yMin);
+        state.view2D = {
+          xMin: v.xMin - dxMath, xMax: v.xMax - dxMath,
+          yMin: v.yMin + dyMath, yMax: v.yMax + dyMath,
+        };
+        draw2D();
+      }
+      function endDrag2D() { state.drag2D.active = false; }
+
+      canvas2d.addEventListener('mousedown', e => startDrag2D(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => moveDrag2D(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endDrag2D);
+      canvas2d.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) startDrag2D(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas2d.addEventListener('touchmove', e => {
+        if (state.drag2D.active && e.touches.length === 1) moveDrag2D(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas2d.addEventListener('touchend', endDrag2D);
+      canvas2d.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoom2D(e.deltaY > 0 ? 1.14 : 0.88);
+      }, { passive: false });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      // Fullscreen Toggle
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const fullscreenIcon = document.getElementById('fullscreenIcon');
+      const fullscreenLabel = document.getElementById('fullscreenLabel');
+
+      function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenUI() {
+        const active = isFullscreenActive();
+        fullscreenIcon.textContent = active ? '✕' : '⛶';
+        fullscreenLabel.textContent = active ? '전체화면 종료' : '전체화면';
+        setTimeout(resizeCanvases, 80);
+      }
+
+      btnFullscreen.addEventListener('click', () => {
+        try {
+          if (!isFullscreenActive()) {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (req) {
+              const p = req.call(el);
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => {
+                  fullscreenLabel.textContent = '새 창에서 지원';
+                  setTimeout(updateFullscreenUI, 1800);
+                });
+              }
+            }
+          } else {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
+          }
+        } catch (err) {
+          fullscreenLabel.textContent = '새 창에서 지원';
+          setTimeout(updateFullscreenUI, 1800);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+      // =========================================================================
+      // 12. INITIALIZE
+      // =========================================================================
+      renderPresets();
+      renderFunctionCards();
+      renderLockUI();
+      renderAnimUI();
+      updateAll(true);
+      resizeCanvases();
+      requestAnimationFrame(animLoop);
+    })();
+  </script>
+</body>
+</html>
